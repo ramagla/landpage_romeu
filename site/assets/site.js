@@ -471,10 +471,11 @@ async function loadProfessionalPortfolios() {
       container.append(grid);const actions=make('div','section-bottom');actions.append(link('button button-solid','Consultar horários','https://app.romeubeauty.com.br/agendar/'),link('button button-outline','Voltar à equipe','#equipe'));container.append(actions);section.append(container);
       document.querySelector('main')?.append(section);
       document.getElementById(detailId)?.querySelector('.section-bottom')?.prepend(link('button button-outline',`Ver trabalhos ${slug==='romeu'?'do':'da'} ${name}`,`#${id}`));
-      if (window.location.hash===`#${id}`) section.scrollIntoView({block:'start'});
+      if (window.location.hash===`#${id}`) {section.classList.add('is-current-gallery');section.scrollIntoView({block:'start'});}
     }
   } catch {
-    // Preserve the static gallery if the integration has not been activated or cannot be reached.
+    // Keep services usable if the gallery request fails. Photos are served only from the published manifest.
   } finally {clearTimeout(timeout);}
 }
+window.addEventListener('hashchange',()=>document.querySelectorAll('.professional-gallery').forEach(section=>section.classList.toggle('is-current-gallery',window.location.hash===`#${section.id}`)));
 loadProfessionalPortfolios();

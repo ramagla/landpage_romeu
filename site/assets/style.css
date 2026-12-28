@@ -712,3 +712,5 @@ body{background-color:var(--paper);background-image:url('/assets/grain.svg');bac
 .professional-gallery-grid .image-open:hover img{transform:scale(1.025)}
 .professional-gallery-grid figcaption{font-size:13px;line-height:1.5;padding-top:10px;color:var(--merlot)}
 @media(max-width:700px){.professional-gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}.professional-gallery-group{padding:24px 0}.professional-gallery-group>h3{font-size:30px}}
+
+.professional-detail.professional-gallery.is-current-gallery{display:block}
