@@ -92,7 +92,9 @@ document.querySelectorAll('[data-gallery]').forEach(gallery => {
 
 const dialog = document.querySelector('.image-dialog');
 let imageOpener;
-document.querySelectorAll('.image-open').forEach(button => button.addEventListener('click', () => {
+document.addEventListener('click', event => {
+  const button = event.target.closest('.image-open');
+  if (!button) return;
   if (!dialog || typeof dialog.showModal !== 'function') {window.open(button.dataset.image, '_blank', 'noopener');return;}
   imageOpener = button;
   dialog.querySelector('img').src = button.dataset.image;
@@ -100,7 +102,7 @@ document.querySelectorAll('.image-open').forEach(button => button.addEventListen
   dialog.querySelector('p').textContent = button.dataset.caption;
   dialog.showModal();
   document.body.classList.add('dialog-open');
-}));
+});
 dialog?.querySelector('.dialog-close').addEventListener('click', () => dialog.close());
 dialog?.addEventListener('click', event => {if (event.target === dialog) dialog.close();});
 dialog?.addEventListener('close', () => {document.body.classList.remove('dialog-open');imageOpener?.focus();});
@@ -414,3 +416,65 @@ if ('IntersectionObserver' in window && !reduceMotion.matches) {
     if (event.matches) {observer.disconnect();document.querySelectorAll('.reveal-ready').forEach(item => item.classList.add('is-visible'));}
   });
 }
+
+// Public copies only: the salon backend reads the dedicated private Drive folders.
+async function loadProfessionalPortfolios() {
+  if (!document.querySelector('.team-card')) return;
+  const people = {romeu:'Romeu Ferrazin',glaucia:'Gláucia',giovana:'Giovana',juliana:'Juliana',marla:'Marla'};
+  const detailIds = {marla:'maria-marla'};
+  const make = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text) node.textContent = text;
+    return node;
+  };
+  const link = (className, text, href) => {const node=make('a',className,text);node.href=href;return node;};
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  try {
+    const response = await fetch('https://app.romeubeauty.com.br/api/portfolio/', {credentials:'omit',signal:controller.signal});
+    if (!response.ok) return;
+    const data = await response.json();
+    if (!data.managed || !Array.isArray(data.professionals)) return;
+    const onProfessionals = window.location.pathname.replace(/\/+$/, '') === '/profissionais';
+    for (const person of data.professionals) {
+      if (!Object.hasOwn(people,person.slug) || !Array.isArray(person.photos)) continue;
+      const slug=person.slug, name=people[slug], id=`portfolio-${slug}`, detailId=detailIds[slug]||slug;
+      const photos=person.photos.slice(0,40).filter(photo => {
+        try {
+          const url=new URL(photo.url);
+          return url.origin==='https://app.romeubeauty.com.br' && /^\/api\/portfolio\/images\/[a-f0-9-]{36}\/[a-f0-9]{64}\.webp$/.test(url.pathname);
+        } catch {return false;}
+      });
+      // An empty managed folder removes the old gallery too; never show removed photos as a fallback.
+      document.getElementById(id)?.remove();
+      document.querySelectorAll(`a[href="#${id}"], a[href="/profissionais/#${id}"]`).forEach(node=>node.remove());
+      if (!photos.length) continue;
+      const card = [...document.querySelectorAll('.team-card')].find(node=>node.querySelector(`a[href="#${detailId}"],a[href="/profissionais/#${detailId}"]`));
+      card?.querySelector('.team-copy')?.append(link('text-link professional-work-link',`Ver trabalhos ${slug==='romeu'?'do':'da'} ${name}`,`/profissionais/#${id}`));
+      if (!onProfessionals) continue;
+      const section=make('section','section professional-detail professional-gallery');
+      section.id=id;section.tabIndex=-1;section.setAttribute('aria-labelledby',`${id}-heading`);
+      const container=make('div','container');
+      container.append(link('text-link professional-detail-back',`Voltar aos serviços ${slug==='romeu'?'do':'da'} ${name}`,`#${detailId}`));
+      const header=make('div','section-heading'),titles=make('div');
+      titles.append(make('span','eyebrow','Galeria de trabalhos'));
+      const heading=make('h2','',name);heading.id=`${id}-heading`;titles.append(heading);
+      header.append(titles,make('p','','Fotos dos trabalhos realizados no salão. Toque para ampliar.'));container.append(header);
+      const grid=make('div','professional-gallery-grid');
+      photos.forEach(photo=>{
+        const caption=String(photo.caption||`Trabalho ${slug==='romeu'?'do':'da'} ${name}`).slice(0,150);
+        const figure=make('figure'),button=make('button','image-open');button.type='button';button.dataset.image=photo.url;button.dataset.caption=caption;button.setAttribute('aria-label',`Ampliar foto: ${caption}`);
+        const image=make('img');image.src=photo.url;image.alt=caption;image.loading='lazy';image.decoding='async';image.width=600;image.height=750;
+        button.append(image);figure.append(button,make('figcaption','',caption));grid.append(figure);
+      });
+      container.append(grid);const actions=make('div','section-bottom');actions.append(link('button button-solid','Consultar horários','https://app.romeubeauty.com.br/agendar/'),link('button button-outline','Voltar à equipe','#equipe'));container.append(actions);section.append(container);
+      document.querySelector('main')?.append(section);
+      document.getElementById(detailId)?.querySelector('.section-bottom')?.prepend(link('button button-outline',`Ver trabalhos ${slug==='romeu'?'do':'da'} ${name}`,`#${id}`));
+      if (window.location.hash===`#${id}`) section.scrollIntoView({block:'start'});
+    }
+  } catch {
+    // Preserve the static gallery if the integration has not been activated or cannot be reached.
+  } finally {clearTimeout(timeout);}
+}
+loadProfessionalPortfolios();
