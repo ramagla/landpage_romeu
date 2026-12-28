@@ -425,11 +425,11 @@ async function loadProfessionalPortfolios() {
   // Exact image copies removed from public display at the salon's request.
   // Keep the exclusion after future Drive syncs, without deleting originals.
   const hiddenPortfolioDigests = new Set([
-    '4b69d869e85ba49c7501718aed38d2712a4c7f482234767cf2fde36869de1f95',
     '30f5bf84311c2084472a306d925364894f6e666c711ccbfcee22a74c02a14e9f',
   ]);
-  // Local retouch requested by the salon; original Drive file remains untouched.
+  // Local edits and replacements requested by the salon; Drive originals remain untouched.
   const portfolioImageEdits = new Map([
+    ['4b69d869e85ba49c7501718aed38d2712a4c7f482234767cf2fde36869de1f95', '/assets/images/glaucia-extensao-cilios-antes-depois-v3.webp'],
     ['4400475ec90f3d8553a5158d7afa0441975231a511d6cd1e36c7022bdfe6bbed', '/assets/images/glaucia-design-eyes-natural-v1.webp'],
   ]);
   const make = (tag, className, text) => {
