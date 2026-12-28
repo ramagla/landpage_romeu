@@ -422,6 +422,12 @@ async function loadProfessionalPortfolios() {
   if (!document.querySelector('.team-card')) return;
   const people = {romeu:'Romeu Ferrazin',glaucia:'Gláucia',giovana:'Giovana',juliana:'Juliana',marla:'Marla'};
   const detailIds = {marla:'maria-marla'};
+  // Exact image copies removed from public display at the salon's request.
+  // Keep the exclusion after future Drive syncs, without deleting originals.
+  const hiddenPortfolioDigests = new Set([
+    '4b69d869e85ba49c7501718aed38d2712a4c7f482234767cf2fde36869de1f95',
+    '30f5bf84311c2084472a306d925364894f6e666c711ccbfcee22a74c02a14e9f',
+  ]);
   const make = (tag, className, text) => {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -443,7 +449,8 @@ async function loadProfessionalPortfolios() {
       const photos=person.photos.slice(0,40).filter(photo => {
         try {
           const url=new URL(photo.url);
-          return url.origin==='https://app.romeubeauty.com.br' && /^\/api\/portfolio\/images\/[a-f0-9-]{36}\/[a-f0-9]{64}\.webp$/.test(url.pathname);
+          return url.origin==='https://app.romeubeauty.com.br' && /^\/api\/portfolio\/images\/[a-f0-9-]{36}\/[a-f0-9]{64}\.webp$/.test(url.pathname)
+            && !hiddenPortfolioDigests.has(url.pathname.split('/').pop().replace(/\.webp$/, ''));
         } catch {return false;}
       });
       // An empty managed folder removes the old gallery too; never show removed photos as a fallback.
