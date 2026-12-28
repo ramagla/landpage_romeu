@@ -472,16 +472,52 @@ async function loadProfessionalPortfolios() {
       titles.append(make('span','eyebrow','Galeria de trabalhos'));
       const heading=make('h2','',name);heading.id=`${id}-heading`;titles.append(heading);
       header.append(titles,make('p','','Fotos dos trabalhos realizados no salão. Toque para ampliar.'));container.append(header);
-      const grid=make('div','professional-gallery-grid');
+      const categories = slug==='glaucia' ? [
+        ['hair','Cortes e coloração'],['styles','Penteados'],['eyes','Cílios e sobrancelhas'],['nails','Unhas'],['other','Outros trabalhos'],
+      ] : [];
+      const categoryFor = photo => {
+        const caption=String(photo.caption||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+        if (/cilio|sobrancelha|brow|lash/.test(caption)) return 'eyes';
+        if (/penteado|coque|tranca|cachos/.test(caption)) return 'styles';
+        if (/manicure|pedicure|unha|esmalt/.test(caption)) return 'nails';
+        if (/corte|\bcor\b|color|mecha|loiro|iluminad/.test(caption)) return 'hair';
+        return 'other';
+      };
+      const groups=new Map(), galleryBody=make('div','professional-gallery-body');
+      const usedCategories=categories.filter(([key])=>photos.some(photo=>categoryFor(photo)===key));
+      if (usedCategories.length) {
+        const filters=make('div','professional-gallery-filters');filters.setAttribute('role','group');filters.setAttribute('aria-label',`Categorias dos trabalhos de ${name}`);
+        const status=make('p','professional-gallery-status',`${photos.length} trabalhos em todas as categorias`);status.setAttribute('role','status');
+        const buttons=[];
+        const selectCategory = selected => {
+          buttons.forEach(([key,button])=>button.setAttribute('aria-pressed',String(key===selected)));
+          groups.forEach(({section},key)=>{section.hidden=selected!=='all'&&selected!==key;});
+          const count=selected==='all'?photos.length:photos.filter(photo=>categoryFor(photo)===selected).length;
+          const label=selected==='all'?'todas as categorias':usedCategories.find(([key])=>key===selected)[1];
+          status.textContent=`${count} ${count===1?'trabalho':'trabalhos'} · ${label}`;
+        };
+        [['all','Todos'],...usedCategories].forEach(([key,label])=>{
+          const count=key==='all'?photos.length:photos.filter(photo=>categoryFor(photo)===key).length;
+          const button=make('button','',`${label} (${count})`);button.type='button';button.setAttribute('aria-pressed',String(key==='all'));button.setAttribute('aria-controls',`${id}-groups`);button.addEventListener('click',()=>selectCategory(key));filters.append(button);buttons.push([key,button]);
+        });
+        container.append(filters,status);galleryBody.id=`${id}-groups`;
+        usedCategories.forEach(([key,label])=>{
+          const group=make('section','professional-gallery-group');group.setAttribute('aria-labelledby',`${id}-${key}`);
+          const title=make('h3','',label);title.id=`${id}-${key}`;group.append(title);
+          const grid=make('div','professional-gallery-grid');group.append(grid);galleryBody.append(group);groups.set(key,{section:group,grid});
+        });
+      } else {
+        const grid=make('div','professional-gallery-grid');galleryBody.append(grid);groups.set('all',{grid});
+      }
       photos.forEach(photo=>{
         const digest=new URL(photo.url).pathname.split('/').pop().replace(/\.webp$/, '');
         const imageUrl=portfolioImageEdits.get(digest)||photo.url;
-        const caption=String(photo.caption||`Trabalho ${slug==='romeu'?'do':'da'} ${name}`).slice(0,150);
+        const caption=String(photo.caption||`Trabalho ${slug==='romeu'?'do':'da'} ${name}`).replace(/^\d+\s*[-–]\s*/, '').slice(0,150);
         const figure=make('figure'),button=make('button','image-open');button.type='button';button.dataset.image=imageUrl;button.dataset.caption=caption;button.setAttribute('aria-label',`Ampliar foto: ${caption}`);
         const image=make('img');image.src=imageUrl;image.alt=caption;image.loading='lazy';image.decoding='async';image.width=600;image.height=750;
-        button.append(image);figure.append(button,make('figcaption','',caption));grid.append(figure);
+        button.append(image);figure.append(button,make('figcaption','',caption));(groups.get(usedCategories.length?categoryFor(photo):'all').grid).append(figure);
       });
-      container.append(grid);const actions=make('div','section-bottom');actions.append(link('button button-solid','Consultar horários','https://app.romeubeauty.com.br/agendar/'),link('button button-outline','Voltar à equipe','#equipe'));container.append(actions);section.append(container);
+      container.append(galleryBody);const actions=make('div','section-bottom');actions.append(link('button button-solid','Consultar horários','https://app.romeubeauty.com.br/agendar/'),link('button button-outline','Voltar à equipe','#equipe'));container.append(actions);section.append(container);
       document.querySelector('main')?.append(section);
       document.getElementById(detailId)?.querySelector('.section-bottom')?.prepend(link('button button-outline',`Ver trabalhos ${slug==='romeu'?'do':'da'} ${name}`,`#${id}`));
       if (window.location.hash===`#${id}`) {section.classList.add('is-current-gallery');section.scrollIntoView({block:'start'});}
