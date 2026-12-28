@@ -428,6 +428,10 @@ async function loadProfessionalPortfolios() {
     '4b69d869e85ba49c7501718aed38d2712a4c7f482234767cf2fde36869de1f95',
     '30f5bf84311c2084472a306d925364894f6e666c711ccbfcee22a74c02a14e9f',
   ]);
+  // Local retouch requested by the salon; original Drive file remains untouched.
+  const portfolioImageEdits = new Map([
+    ['4400475ec90f3d8553a5158d7afa0441975231a511d6cd1e36c7022bdfe6bbed', '/assets/images/glaucia-design-eyes-natural-v1.webp'],
+  ]);
   const make = (tag, className, text) => {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -470,9 +474,11 @@ async function loadProfessionalPortfolios() {
       header.append(titles,make('p','','Fotos dos trabalhos realizados no salão. Toque para ampliar.'));container.append(header);
       const grid=make('div','professional-gallery-grid');
       photos.forEach(photo=>{
+        const digest=new URL(photo.url).pathname.split('/').pop().replace(/\.webp$/, '');
+        const imageUrl=portfolioImageEdits.get(digest)||photo.url;
         const caption=String(photo.caption||`Trabalho ${slug==='romeu'?'do':'da'} ${name}`).slice(0,150);
-        const figure=make('figure'),button=make('button','image-open');button.type='button';button.dataset.image=photo.url;button.dataset.caption=caption;button.setAttribute('aria-label',`Ampliar foto: ${caption}`);
-        const image=make('img');image.src=photo.url;image.alt=caption;image.loading='lazy';image.decoding='async';image.width=600;image.height=750;
+        const figure=make('figure'),button=make('button','image-open');button.type='button';button.dataset.image=imageUrl;button.dataset.caption=caption;button.setAttribute('aria-label',`Ampliar foto: ${caption}`);
+        const image=make('img');image.src=imageUrl;image.alt=caption;image.loading='lazy';image.decoding='async';image.width=600;image.height=750;
         button.append(image);figure.append(button,make('figcaption','',caption));grid.append(figure);
       });
       container.append(grid);const actions=make('div','section-bottom');actions.append(link('button button-solid','Consultar horários','https://app.romeubeauty.com.br/agendar/'),link('button button-outline','Voltar à equipe','#equipe'));container.append(actions);section.append(container);
